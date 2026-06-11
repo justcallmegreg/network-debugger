@@ -39,3 +39,24 @@ def test_db_path_expands_user(tmp_path, monkeypatch):
     p.write_text("targets: [https://a]\nsettings: {db_path: ~/db.sqlite}\n")
     cfg = load_config(str(p))
     assert cfg.settings.db_path == str(tmp_path / "db.sqlite")
+
+
+def test_non_dict_root_raises_configerror(tmp_path):
+    p = tmp_path / "c.yaml"
+    p.write_text("- just\n- a\n- list\n")
+    with pytest.raises(ConfigError):
+        load_config(str(p))
+
+
+def test_non_dict_section_raises_configerror(tmp_path):
+    p = tmp_path / "c.yaml"
+    p.write_text("targets: [https://a]\nsettings: 42\n")
+    with pytest.raises(ConfigError):
+        load_config(str(p))
+
+
+def test_unknown_section_key_raises_configerror(tmp_path):
+    p = tmp_path / "c.yaml"
+    p.write_text("targets: [https://a]\nsettings: {bogus: 1}\n")
+    with pytest.raises(ConfigError):
+        load_config(str(p))

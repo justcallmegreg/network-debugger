@@ -50,14 +50,30 @@ def load_config(path: str) -> Config:
     except yaml.YAMLError as e:
         raise ConfigError(f"invalid YAML in {path}: {e}") from e
 
+    if not isinstance(raw, dict):
+        raise ConfigError(f"config root must be a mapping, got {type(raw).__name__}")
+
     targets = raw.get("targets")
     if not targets or not isinstance(targets, list):
         raise ConfigError("config must define a non-empty 'targets' list")
 
-    settings = Settings(**(raw.get("settings") or {}))
+    settings = _section(Settings, raw.get("settings"), "settings")
     settings.db_path = _expand(settings.db_path)
-    thresholds = Thresholds(**(raw.get("thresholds") or {}))
+    thresholds = _section(Thresholds, raw.get("thresholds"), "thresholds")
     return Config(targets=list(targets), settings=settings, thresholds=thresholds)
+
+
+def _section(cls, value, name: str):
+    """Build a settings/thresholds dataclass from a YAML mapping, wrapping
+    shape/key errors as ConfigError so callers always see a clean message."""
+    if value is None:
+        return cls()
+    if not isinstance(value, dict):
+        raise ConfigError(f"'{name}' must be a mapping, got {type(value).__name__}")
+    try:
+        return cls(**value)
+    except TypeError as e:
+        raise ConfigError(f"invalid key in '{name}': {e}") from e
 
 
 def default_config_yaml() -> str:
