@@ -85,26 +85,35 @@ def traceroute(ip: str, mode: Mode, timeout_ms: int, max_hops: int = 30) -> Prob
 
     ident = os.getpid() & 0xFFFF
     hops: list[dict] = []
-    recv = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_ICMP)
-    recv.settimeout(timeout)
-    send = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_ICMP)
     try:
-        for ttl in range(1, max_hops + 1):
-            send.setsockopt(socket.IPPROTO_IP, socket.IP_TTL, ttl)
-            pkt = _build_echo(ident, ttl)
-            t0 = time.perf_counter()
-            send.sendto(pkt, (ip, 0))
-            try:
-                data, addr = recv.recvfrom(1024)
-                rtt = (time.perf_counter() - t0) * 1000
-                hops.append({"ttl": ttl, "ip": addr[0], "rtt_ms": rtt})
-                if addr[0] == ip:
-                    break
-            except TimeoutError:
-                hops.append({"ttl": ttl, "ip": None, "rtt_ms": None})
-    finally:
-        recv.close()
-        send.close()
+        recv = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_ICMP)
+        try:
+            recv.settimeout(timeout)
+            send = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_ICMP)
+        except OSError:
+            recv.close()
+            raise
+        try:
+            for ttl in range(1, max_hops + 1):
+                send.setsockopt(socket.IPPROTO_IP, socket.IP_TTL, ttl)
+                pkt = _build_echo(ident, ttl)
+                t0 = time.perf_counter()
+                send.sendto(pkt, (ip, 0))
+                try:
+                    data, addr = recv.recvfrom(1024)
+                    rtt = (time.perf_counter() - t0) * 1000
+                    hops.append({"ttl": ttl, "ip": addr[0], "rtt_ms": rtt})
+                    if addr[0] == ip:
+                        break
+                except TimeoutError:
+                    hops.append({"ttl": ttl, "ip": None, "rtt_ms": None})
+        finally:
+            recv.close()
+            send.close()
+    except OSError as e:
+        return ProbeResult(
+            Layer.L3, "traceroute", Status.ERROR, {"hops": []}, mode, str(e)
+        )
     return ProbeResult(
         Layer.L3, "traceroute", Status.OK, {"hops": hops}, mode, None
     )

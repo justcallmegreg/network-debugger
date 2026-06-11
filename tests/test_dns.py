@@ -28,6 +28,27 @@ def test_probe_flags_system_outlier(monkeypatch):
     assert r.status is Status.WARN
 
 
+def test_probe_malformed_udp_reply_captured(monkeypatch):
+    # A resolver returning a truncated (<12 byte) reply must not crash probe();
+    # the malformed reply should be converted to an OSError and recorded per-resolver.
+    class FakeSock:
+        def settimeout(self, t):
+            pass
+
+        def sendto(self, pkt, addr):
+            pass
+
+        def recvfrom(self, n):
+            return b"\x00\x00\x00", ("1.1.1.1", 53)
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(dns.socket, "socket", lambda *a, **k: FakeSock())
+    r = dns.probe("example.com", ["1.1.1.1"], timeout_ms=500)
+    assert "error" in r.metrics["resolvers"]["1.1.1.1"]
+
+
 def test_probe_error_when_system_fails(monkeypatch):
     def boom(host, timeout):
         raise OSError("NXDOMAIN")

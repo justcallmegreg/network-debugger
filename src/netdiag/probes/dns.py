@@ -39,7 +39,12 @@ def _resolve_udp(resolver: str, host: str, timeout: float) -> tuple[float, int, 
         elapsed = (time.perf_counter() - t0) * 1000
     finally:
         s.close()
-    ancount = struct.unpack(">H", data[6:8])[0]
+    if len(data) < 12:
+        raise OSError("short DNS response")
+    try:
+        ancount = struct.unpack(">H", data[6:8])[0]
+    except struct.error as e:
+        raise OSError(f"malformed DNS response: {e}") from e
     rcode = data[3] & 0x0F
     return elapsed, ancount, rcode
 

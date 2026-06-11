@@ -31,17 +31,16 @@ def _discover() -> tuple[str | None, str | None]:
 
         gws = psutil.net_if_addrs()  # presence check only
         # psutil has no portable default-gateway API; best-effort via socket trick:
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.connect(("8.8.8.8", 80))
-        local_ip = s.getsockname()[0]
-        s.close()
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("8.8.8.8", 80))
+            local_ip = s.getsockname()[0]
         # find nic owning local_ip
         for nic, addrs in gws.items():
             for a in addrs:
                 if a.family == socket.AF_INET and a.address == local_ip:
                     # gateway not directly derivable; return nic, unknown gw
                     return nic, None
-    except OSError:
+    except (OSError, ImportError):
         pass
     return None, None
 

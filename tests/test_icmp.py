@@ -42,6 +42,16 @@ def test_ping_privileged_uses_icmp(monkeypatch):
     assert r.metrics["rtt_ms"] == 3.1
 
 
+def test_traceroute_privileged_permission_error(monkeypatch):
+    def boom(*args, **kwargs):
+        raise PermissionError("operation not permitted")
+    monkeypatch.setattr(icmp.socket, "socket", boom)
+    r = icmp.traceroute("1.2.3.4", mode=Mode.PRIVILEGED, timeout_ms=500, max_hops=3)
+    assert r.status is Status.ERROR
+    assert r.name == "traceroute"
+    assert r.metrics["hops"] == []
+
+
 @pytest.mark.integration
 def test_ping_loopback_real():
     r = icmp.ping("127.0.0.1", mode=detect_mode(), timeout_ms=2000, port=22)

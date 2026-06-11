@@ -26,3 +26,32 @@ def test_probe_found(monkeypatch):
     assert r.status is Status.OK
     assert r.metrics["gateway"] == "192.168.1.1"
     assert r.metrics["nic"] == "eth0"
+
+
+def test_discover_socket_failure_no_leak(monkeypatch):
+    # Simulate the non-linux path with a socket whose connect raises OSError:
+    # _discover() must degrade to (None, None) without raising AND must close
+    # the socket (no leak), using a context manager / try-finally.
+    monkeypatch.setattr(gateway.sys, "platform", "darwin")
+    closed = {"value": False}
+
+    class FakeSock:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            self.close()
+            return False
+
+        def connect(self, addr):
+            raise OSError("network is unreachable")
+
+        def getsockname(self):
+            return ("0.0.0.0",)
+
+        def close(self):
+            closed["value"] = True
+
+    monkeypatch.setattr(gateway.socket, "socket", lambda *a, **k: FakeSock())
+    assert gateway._discover() == (None, None)
+    assert closed["value"] is True
