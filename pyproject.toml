@@ -1,0 +1,29 @@
+[project]
+name = "netdiag"
+version = "0.1.0"
+description = "OSI-layer network diagnostic tool"
+requires-python = ">=3.11"
+dependencies = ["psutil>=5.9", "PyYAML>=6.0"]
+
+[project.scripts]
+netdiag = "netdiag.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = ["integration: touches the real network (excluded by default)"]
+addopts = "-m 'not integration'"
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
