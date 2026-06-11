@@ -94,7 +94,7 @@ netdiag/
     tcp.py          # L4: connect time, refused-vs-timeout, SYN-ACK RTT
     tls.py          # L6: handshake time, version/cipher, cert expiry
     dns.py          # L7: multi-resolver resolve time + compare
-    http.py         # L7: full timing waterfall, status, redirects, TTFB
+    http.py         # L7: full timing waterfall, status, redirects, TTFB (stdlib http.client over our own socket/ssl for phase timing)
   analysis.py       # ProbeResults -> Verdict (bottleneck layer/phase/location)
   store.py          # SQLite: write runs, query for report
   report.py         # trend/regression summaries from history
@@ -109,7 +109,9 @@ mode, error)`. The orchestrator never reads probe internals; the analyzer consum
 ### Dependencies
 
 Pure-Python only (keeps the binary self-contained): `psutil` (interface stats),
-`httpx` or stdlib `http.client` (HTTP waterfall), stdlib `socket`/`ssl`/`sqlite3`.
+stdlib `http.client` (HTTP waterfall — chosen over `httpx` to keep the binary
+dependency-free; we drive `socket`/`ssl` directly for precise phase timing),
+stdlib `socket`/`ssl`/`sqlite3`.
 ICMP/traceroute implemented natively over raw sockets (privileged) with TCP fallback.
 `PyYAML` for config. `ruff` + `pytest` for dev.
 
