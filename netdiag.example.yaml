@@ -1,5 +1,6 @@
 targets:
-  - https://example.com
+  - https://444.hu
+  - https://index.hu
   - https://google.com
 settings:
   timeout_ms: 5000
