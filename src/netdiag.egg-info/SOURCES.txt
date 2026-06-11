@@ -1,9 +1,0 @@
-pyproject.toml
-src/netdiag/__init__.py
-src/netdiag.egg-info/PKG-INFO
-src/netdiag.egg-info/SOURCES.txt
-src/netdiag.egg-info/dependency_links.txt
-src/netdiag.egg-info/entry_points.txt
-src/netdiag.egg-info/requires.txt
-src/netdiag.egg-info/top_level.txt
-src/netdiag/probes/__init__.py
